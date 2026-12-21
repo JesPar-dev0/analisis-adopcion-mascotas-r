@@ -1,0 +1,81 @@
+Corrida,Tratamiento,Especie,Categoria_Edad,Replica,Total,Adoptados,Proporcion
+1,T6,Cat,Joven,1,100,56,0.56
+2,T2,Dog,Joven,9,100,61,0.61
+3,T4,Dog,Adulto mayor,1,100,49,0.49
+4,T8,Cat,Adulto mayor,4,100,41,0.41
+5,T1,Dog,Cría,7,100,66,0.66
+6,T3,Dog,Adulto,2,100,58,0.58
+7,T3,Dog,Adulto,10,100,54,0.54
+8,T3,Dog,Adulto,3,100,60,0.6
+9,T2,Dog,Joven,7,100,63,0.63
+10,T5,Cat,Cría,5,100,67,0.67
+11,T1,Dog,Cría,9,100,62,0.62
+12,T4,Dog,Adulto mayor,7,100,53,0.53
+13,T7,Cat,Adulto,9,100,49,0.49
+14,T5,Cat,Cría,6,100,61,0.61
+15,T7,Cat,Adulto,7,100,62,0.62
+16,T2,Dog,Joven,5,100,74,0.74
+17,T1,Dog,Cría,8,100,69,0.69
+18,T1,Dog,Cría,2,100,71,0.71
+19,T8,Cat,Adulto mayor,9,100,53,0.53
+20,T6,Cat,Joven,6,100,59,0.59
+21,T2,Dog,Joven,2,100,66,0.66
+22,T8,Cat,Adulto mayor,7,100,52,0.52
+23,T2,Dog,Joven,3,100,71,0.71
+24,T6,Cat,Joven,9,100,61,0.61
+25,T4,Dog,Adulto mayor,3,100,62,0.62
+26,T8,Cat,Adulto mayor,2,100,47,0.47
+27,T8,Cat,Adulto mayor,5,100,43,0.43
+28,T6,Cat,Joven,2,100,58,0.58
+29,T1,Dog,Cría,5,100,70,0.7
+30,T3,Dog,Adulto,5,100,54,0.54
+31,T1,Dog,Cría,6,100,63,0.63
+32,T1,Dog,Cría,4,100,62,0.62
+33,T3,Dog,Adulto,1,100,60,0.6
+34,T7,Cat,Adulto,10,100,58,0.58
+35,T5,Cat,Cría,3,100,61,0.61
+36,T5,Cat,Cría,7,100,57,0.57
+37,T2,Dog,Joven,4,100,60,0.6
+38,T2,Dog,Joven,8,100,65,0.65
+39,T4,Dog,Adulto mayor,6,100,51,0.51
+40,T6,Cat,Joven,8,100,59,0.59
+41,T2,Dog,Joven,1,100,65,0.65
+42,T6,Cat,Joven,4,100,62,0.62
+43,T5,Cat,Cría,9,100,60,0.6
+44,T7,Cat,Adulto,5,100,64,0.64
+45,T7,Cat,Adulto,8,100,66,0.66
+46,T4,Dog,Adulto mayor,5,100,47,0.47
+47,T8,Cat,Adulto mayor,3,100,52,0.52
+48,T8,Cat,Adulto mayor,8,100,48,0.48
+49,T7,Cat,Adulto,1,100,61,0.61
+50,T6,Cat,Joven,10,100,56,0.56
+51,T4,Dog,Adulto mayor,8,100,45,0.45
+52,T2,Dog,Joven,10,100,73,0.73
+53,T7,Cat,Adulto,6,100,48,0.48
+54,T5,Cat,Cría,1,100,73,0.73
+55,T4,Dog,Adulto mayor,4,100,51,0.51
+56,T3,Dog,Adulto,9,100,65,0.65
+57,T2,Dog,Joven,6,100,67,0.67
+58,T8,Cat,Adulto mayor,6,100,45,0.45
+59,T8,Cat,Adulto mayor,10,100,53,0.53
+60,T5,Cat,Cría,8,100,55,0.55
+61,T8,Cat,Adulto mayor,1,100,49,0.49
+62,T1,Dog,Cría,1,100,62,0.62
+63,T3,Dog,Adulto,4,100,57,0.57
+64,T3,Dog,Adulto,6,100,63,0.63
+65,T4,Dog,Adulto mayor,2,100,43,0.43
+66,T5,Cat,Cría,10,100,70,0.7
+67,T7,Cat,Adulto,2,100,59,0.59
+68,T4,Dog,Adulto mayor,9,100,52,0.52
+69,T4,Dog,Adulto mayor,10,100,53,0.53
+70,T7,Cat,Adulto,4,100,60,0.6
+71,T6,Cat,Joven,7,100,63,0.63
+72,T5,Cat,Cría,4,100,62,0.62
+73,T6,Cat,Joven,3,100,58,0.58
+74,T7,Cat,Adulto,3,100,56,0.56
+75,T1,Dog,Cría,10,100,61,0.61
+76,T5,Cat,Cría,2,100,58,0.58
+77,T6,Cat,Joven,5,100,57,0.57
+78,T3,Dog,Adulto,8,100,57,0.57
+79,T3,Dog,Adulto,7,100,63,0.63
+80,T1,Dog,Cría,3,100,71,0.71

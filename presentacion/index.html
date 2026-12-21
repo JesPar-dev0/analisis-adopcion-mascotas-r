@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adopción según especie y edad</title>
+
+<!-- === FUENTES ===
+     Big Shoulders Display: titulares (estilo rótulo de refugio)
+     Instrument Sans: texto
+     IBM Plex Mono: etiquetas, datos y "ficha" -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ===========================================
+   TEMA (variables CSS)
+   Cambia estos valores para cambiar todo el aspecto.
+   Perro = --dog (verde azulado) · Gato = --cat (naranja)
+   =========================================== */
+:root {
+    --stage-bg: #1c1712;
+    --slide-bg: #E7D9BE;
+    --kraft: #E7D9BE;
+    --kraft-2: #D9C7A3;
+    --kraft-3: #cdbd9c;
+    --card: #FBF6EC;
+    --ink: #2A2019;
+    --ink-soft: #6b5b4b;
+    --signal: #E4521B;
+    --dog: #1F6F6B;
+    --cat: #E4521B;
+    --muted: #9c8d77;
+
+    --font-display: 'Big Shoulders Display', sans-serif;
+    --font-body: 'Instrument Sans', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   ESCENARIO FIJO 16:9 (viewport-base.css completo)
+   =========================================== */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+@media print {
+    html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+    .deck-viewport { position: static; overflow: visible; background: #fff; }
+    .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+    .slide {
+        position: relative; display: block !important; visibility: visible !important;
+        opacity: 1 !important; pointer-events: auto !important;
+        width: 1920px; height: 1080px; break-after: page; page-break-after: always;
+    }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+/* ===========================================
+   FONDO KRAFT + TEXTURA
+   =========================================== */
+.slide {
+    color: var(--ink);
+    font-family: var(--font-body);
+    background: radial-gradient(ellipse at 20% 10%, #EFE3CB 0%, var(--kraft) 45%, var(--kraft-2) 100%);
+}
+.slide::after {
+    content: "";
+    position: absolute; inset: 0;
+    pointer-events: none;
+    opacity: .35;
+    mix-blend-mode: multiply;
+    background-image: repeating-linear-gradient(0deg, transparent 0 3px, rgba(90,60,30,.05) 3px 4px);
+}
+.slide.dark {
+    color: var(--kraft);
+    background: radial-gradient(ellipse at 80% 20%, #3a2e24 0%, var(--ink) 60%, #1e1712 100%);
+}
+
+/* ===========================================
+   CROMO COMÚN: franja lateral, meta, titulares
+   =========================================== */
+.strip {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 96px;
+    background: var(--ink); color: var(--kraft);
+    display: flex; align-items: center; justify-content: center;
+}
+.strip span {
+    transform: rotate(-90deg); white-space: nowrap;
+    font: 500 20px var(--font-mono); letter-spacing: .3em; text-transform: uppercase;
+}
+.dark .strip { background: var(--signal); color: var(--ink); }
+
+.meta {
+    position: absolute; left: 176px; right: 120px; top: 72px;
+    display: flex; justify-content: space-between;
+    font: 500 22px var(--font-mono); letter-spacing: .08em;
+}
+.meta b { color: var(--signal); font-weight: 600; }
+
+.kicker {
+    position: absolute; left: 176px; top: 116px;
+    font: 600 24px var(--font-mono); letter-spacing: .16em; color: var(--signal); text-transform: uppercase;
+}
+.kicker .nc { text-transform: none; }
+h2.title {
+    position: absolute; left: 172px; top: 184px; width: 1620px;
+    font: 900 108px/0.9 var(--font-display); text-transform: uppercase; letter-spacing: -.005em;
+}
+h2.title em { font-style: normal; color: var(--signal); }
+
+/* Área de contenido estándar bajo el titular */
+.body { position: absolute; left: 176px; right: 120px; top: 380px; bottom: 120px; }
+
+.note {
+    position: absolute; left: 176px; right: 120px; bottom: 64px;
+    padding-left: 22px; border-left: 6px solid var(--signal);
+    font: 400 26px/1.35 var(--font-body);
+}
+.mono { font-family: var(--font-mono); }
+.dog { color: var(--dog); }
+.cat { color: var(--cat); }
+
+/* ===========================================
+   COMPONENTES: ficha, sello, cifra
+   =========================================== */
+/* Ficha de jaula: tarjeta clara con agujero de colgar */
+.card {
+    position: relative;
+    background: var(--card); border-radius: 18px;
+    box-shadow: 0 22px 44px rgba(42,32,25,.18);
+    padding: 64px 40px 36px;
+}
+.card::before {
+    content: ""; position: absolute; left: 50%; top: 20px;
+    width: 26px; height: 26px; margin-left: -13px; border-radius: 50%;
+    background: var(--kraft-2); box-shadow: inset 0 3px 6px rgba(0,0,0,.25);
+}
+.card .tag {
+    font: 600 20px var(--font-mono); letter-spacing: .16em; text-transform: uppercase;
+    border-top: 3px solid var(--ink); padding-top: 14px; margin-bottom: 14px;
+}
+.card h3 { font: 800 52px/1 var(--font-display); text-transform: uppercase; margin-bottom: 14px; }
+.card p { font: 400 28px/1.35 var(--font-body); }
+.row {
+    display: flex; justify-content: space-between; gap: 20px;
+    border-bottom: 2px dashed var(--kraft-3); padding: 14px 0;
+    font: 500 26px var(--font-mono);
+}
+
+/* Sello de goma */
+.stamp {
+    display: inline-block;
+    border: 5px solid currentColor; color: var(--signal);
+    padding: 6px 20px;
+    font: 900 40px/1 var(--font-display); letter-spacing: .06em; text-transform: uppercase;
+    transform: rotate(-8deg);
+}
+.stamp.ok { color: var(--dog); }
+.stamp.grey { color: var(--muted); }
+
+/* Cifra grande */
+.stat { font: 900 150px/0.9 var(--font-display); letter-spacing: -.01em; white-space: nowrap; }
+.card.nohole::before { display: none; }
+.stat-lab { font: 600 22px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; margin-top: 12px; }
+
+/* ===========================================
+   ANIMACIONES (se activan con .visible)
+   =========================================== */
+.reveal {
+    opacity: 0; transform: translateY(28px);
+    transition: opacity .7s var(--ease), transform .7s var(--ease);
+}
+.slide.visible .reveal { opacity: 1; transform: none; }
+.slide.visible .d1 { transition-delay: .1s; }
+.slide.visible .d2 { transition-delay: .2s; }
+.slide.visible .d3 { transition-delay: .3s; }
+.slide.visible .d4 { transition-delay: .4s; }
+.slide.visible .d5 { transition-delay: .5s; }
+.slide.visible .d6 { transition-delay: .6s; }
+.slide.visible .d7 { transition-delay: .75s; }
+
+.stamp-in { opacity: 0; }
+.slide.visible .stamp-in { animation: stampIn .45s .9s both; }
+@keyframes stampIn {
+    from { opacity: 0; transform: scale(1.8) rotate(var(--r, -8deg)); }
+    to   { opacity: .92; transform: scale(1) rotate(var(--r, -8deg)); }
+}
+
+/* Barras de los gráficos crecen desde la base */
+.grow { transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); transition: transform .9s var(--ease); }
+.grow-x { transform-box: fill-box; transform-origin: left; transform: scaleX(0); transition: transform .9s var(--ease); }
+.slide.visible .grow, .slide.visible .grow-x { transform: none; }
+
+/* Texto SVG */
+svg text { font-family: var(--font-mono); fill: var(--ink); }
+svg .axis { stroke: var(--ink); stroke-width: 2; }
+svg .gridl { stroke: var(--kraft-3); stroke-width: 1.5; stroke-dasharray: 4 6; }
+
+/* ===========================================
+   DIAPOSITIVA 1: PORTADA
+   =========================================== */
+.cover h1 {
+    position: absolute; left: 176px; top: 170px; width: 1050px;
+    font: 900 196px/0.86 var(--font-display); text-transform: uppercase;
+}
+.cover h1 span { color: var(--signal); }
+.cover .sub { position: absolute; left: 180px; top: 740px; width: 880px; font: 400 32px/1.4 var(--font-body); }
+.cover .authors { position: absolute; left: 180px; bottom: 64px; font: 400 21px/1.55 var(--font-mono); opacity: .85; }
+.cover .card { position: absolute; right: 150px; top: 150px; width: 520px; height: 740px; padding: 90px 48px 40px; transform: rotate(3deg); }
+.cover .card .big { font: 900 150px/1 var(--font-display); margin-top: 26px; color: var(--dog); }
+.cover .bars { display: flex; gap: 6px; height: 56px; margin-top: 22px; }
+.cover .bars i { flex: 1; background: var(--ink); }
+.cover .stamp { position: absolute; right: 110px; top: 640px; font-size: 64px; border-width: 6px; padding: 10px 26px; --r: -12deg; }
+
+/* ===========================================
+   CONTROLES Y EDICIÓN (fuera del escenario)
+   =========================================== */
+.deck-controls {
+    left: auto; right: 22px; transform: none;
+    display: flex; gap: 14px; align-items: center;
+    font: 500 14px var(--font-mono); color: #E7D9BE; opacity: .55;
+    background: rgba(28,23,18,.75); padding: 6px 14px; border-radius: 30px;
+}
+.progress { position: fixed; left: 0; top: 0; height: 4px; background: var(--signal); z-index: 1000; transition: width .4s var(--ease); }
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle {
+    position: fixed; top: 16px; left: 16px; z-index: 10001;
+    width: 48px; height: 48px; border-radius: 50%; border: 0;
+    background: var(--signal); color: #fff; font-size: 22px; cursor: pointer;
+    opacity: 0; pointer-events: none; transition: opacity .3s ease;
+}
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+body.editing [contenteditable="true"] { outline: 2px dashed rgba(228,82,27,.6); outline-offset: 4px; cursor: text; }
+.edit-banner {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 10001;
+    background: var(--signal); color: #fff; font: 500 14px var(--font-mono);
+    padding: 8px 16px; border-radius: 20px; display: none;
+}
+body.editing .edit-banner { display: block; }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="edit-hotzone" id="editHotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Modo edición (E)" aria-label="Modo edición">✎</button>
+<div class="edit-banner">Modo edición · Ctrl+S guarda el archivo · E para salir</div>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- =====================================================
+     01 · PORTADA
+     ===================================================== -->
+<section class="slide cover">
+    <div class="strip"><span>Austin Animal Center · 2013 — 2025</span></div>
+    <div class="meta reveal"><span>1EST14 · H0784 · <b>AA3</b> · GRUPO 4</span><span>PUCP</span></div>
+    <h1 class="reveal d1">Perro o gato,<br>cría o <span>adulto mayor</span></h1>
+    <p class="sub reveal d2">¿Cambia la proporción de adopción según la especie y la edad? Un estudio observacional analizado con un diseño factorial 2 × 4.</p>
+    <div class="authors reveal d3">Grupo 4 · 1EST14 PUCP · Lima, 2026</div>
+    <div class="card reveal d2">
+        <div class="row" style="border-top:3px solid var(--ink)"><span>ESPECIE</span><span>2 niveles</span></div>
+        <div class="row"><span>EDAD</span><span>4 niveles</span></div>
+        <div class="row"><span>RÉPLICAS</span><span>10 × 100</span></div>
+        <div class="big">8 000</div>
+        <div class="stat-lab">animales muestreados al azar</div>
+        <div class="bars"><i style="flex:3"></i><i></i><i style="flex:2"></i><i></i><i style="flex:4"></i><i></i><i style="flex:2"></i><i style="flex:1"></i><i style="flex:3"></i></div>
+    </div>
+    <div class="stamp stamp-in">ADOPTADO</div>
+</section>
+
+<!-- =====================================================
+     02 · EL PROBLEMA
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>01 · El problema</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>02 / 20</span></div>
+    <div class="kicker reveal">El problema</div>
+    <h2 class="title reveal d1">Algunos se van en días;<br>otros <em>esperan meses</em></h2>
+    <div class="body" style="top:450px">
+        <p class="reveal d2" style="font:400 34px/1.4 var(--font-body);width:1240px">
+            Los refugios no tienen una forma sistemática de saber qué animales tienen menos probabilidad de ser adoptados.
+            Sin eso, es difícil decidir a quién promocionar, fotografiar mejor o enviar a un hogar temporal.
+        </p>
+        <div style="display:flex;gap:40px;margin-top:70px">
+            <div class="card reveal d3" style="flex:1"><div class="stat" style="font-size:112px">173 775</div><div class="stat-lab">registros de salida</div></div>
+            <div class="card reveal d4" style="flex:1"><div class="stat" style="font-size:112px">~12 años</div><div class="stat-lab">oct 2013 → may 2025</div></div>
+            <div class="card reveal d5" style="flex:1"><div class="stat" style="color:var(--dog);font-size:112px">Austin, TX</div><div class="stat-lab">datos abiertos de la ciudad</div></div>
+        </div>
+    </div>
+</section>
+
+<!-- =====================================================
+     03 · OBJETIVO
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>02 · Objetivo</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>03 / 20</span></div>
+    <div class="kicker reveal">Objetivo</div>
+    <h2 class="title reveal d1">Tres preguntas, <em>un estudio</em></h2>
+    <div class="body" style="display:flex;gap:44px;top:400px;bottom:200px">
+        <div class="card reveal d2" style="flex:1">
+            <div class="stat" style="color:var(--dog)">A</div>
+            <div class="tag" style="margin-top:20px">Especie</div>
+            <h3>¿Importa ser perro o gato?</h3>
+        </div>
+        <div class="card reveal d3" style="flex:1">
+            <div class="stat" style="color:var(--cat)">B</div>
+            <div class="tag" style="margin-top:20px">Edad</div>
+            <h3>¿Importa la categoría de edad?</h3>
+        </div>
+        <div class="card reveal d4" style="flex:1">
+            <div class="stat">AB</div>
+            <div class="tag" style="margin-top:20px">Interacción</div>
+            <h3>¿La brecha perro–gato cambia con la edad?</h3>
+        </div>
+    </div>
+    <p class="note reveal d5">Meta práctica: orientar en qué animales concentrar la promoción y la atención del refugio.</p>
+</section>
+
+<!-- =====================================================
+     04 · ESTUDIO OBSERVACIONAL
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>02 · Naturaleza del estudio</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>04 / 20</span></div>
+    <div class="kicker reveal">Naturaleza del estudio</div>
+    <h2 class="title reveal d1">No podemos asignar <em>la especie</em></h2>
+    <div class="body" style="display:grid;grid-template-columns:1fr 1fr;gap:44px;top:390px;bottom:330px">
+        <div class="card reveal d2" style="opacity:.75">
+            <div class="tag">Experimento clásico</div>
+            <div class="row"><span>Azar</span><span>reparte el tratamiento</span></div>
+            <div class="row"><span>Control</span><span>fija cada nivel</span></div>
+            <div class="row"><span>Conclusión</span><span>efecto causal</span></div>
+        </div>
+        <div class="card reveal d3" style="outline:4px solid var(--signal)">
+            <div class="tag" style="color:var(--signal);border-color:var(--signal)">Este estudio</div>
+            <div class="row"><span>Azar</span><span>elige a los animales</span></div>
+            <div class="row"><span>Control</span><span>solo clasifica</span></div>
+            <div class="row"><span>Conclusión</span><span>asociación</span></div>
+        </div>
+    </div>
+    <div class="stamp stamp-in" style="position:absolute;right:180px;top:800px;font-size:52px;--r:-4deg">Asociación, no causa</div>
+    <p class="note reveal d4">Muestreo aleatorio estratificado: los resultados se generalizan a los perros y gatos del Austin Animal Center, 2013–2025.</p>
+</section>
+
+<!-- =====================================================
+     05 · RESPUESTA Y UNIDAD
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>03 · Elementos</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>05 / 20</span></div>
+    <div class="kicker reveal">Elementos del estudio</div>
+    <h2 class="title reveal d1">Qué medimos y <em>sobre qué</em></h2>
+    <div class="body" style="display:grid;grid-template-columns:1fr 1fr;gap:44px;top:390px;bottom:340px">
+        <div class="card reveal d2">
+            <div class="tag">Variable respuesta</div>
+            <h3>Proporción de adoptados</h3>
+            <p>Adoptados ÷ 100 en cada grupo. Transferencia, eutanasia y muerte cuentan como «no adoptado».</p>
+        </div>
+        <div class="card reveal d3">
+            <div class="tag">Unidad experimental</div>
+            <h3>Un grupo de 100 animales</h3>
+            <p>Misma especie y edad, elegidos al azar. Un registro por animal; nadie en dos grupos.</p>
+        </div>
+    </div>
+    <div class="reveal d4" style="position:absolute;left:176px;right:120px;bottom:90px;display:flex;align-items:baseline;gap:36px;font-family:var(--font-display);font-weight:900;text-transform:uppercase">
+        <span style="font-size:120px">80</span><span style="font-size:36px;opacity:.7">unidades</span>
+        <span style="font-size:90px;color:var(--signal)">×</span>
+        <span style="font-size:120px">100</span><span style="font-size:36px;opacity:.7">animales</span>
+        <span style="font-size:90px;color:var(--signal)">=</span>
+        <span style="font-size:120px;color:var(--dog)">8 000</span><span style="font-size:36px;opacity:.7">registros</span>
+    </div>
+</section>
+
+<!-- =====================================================
+     06 · FACTORES Y TRATAMIENTOS (cuadrícula 2 × 4)
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>03 · Factores</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>06 / 20</span></div>
+    <div class="kicker reveal">Factores y tratamientos</div>
+    <h2 class="title reveal d1">2 especies × 4 edades = <em>8 grupos</em></h2>
+    <div class="body reveal d2" id="treatGrid" style="top:370px;bottom:150px"></div>
+    <p class="note reveal d4">Efectos fijos · 10 réplicas por tratamiento · diseño balanceado. La edad venía como texto («2 years», «3 months») y se convirtió a años.</p>
+</section>
+
+<!-- =====================================================
+     07 · DISEÑO Y MODELO
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>04 · Diseño y modelo</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>07 / 20</span></div>
+    <div class="kicker reveal">Diseño y modelo aditivo lineal</div>
+    <h2 class="title reveal d1">Factorial 2 × 4 <em>al azar</em></h2>
+    <div class="reveal d2" style="position:absolute;left:176px;right:120px;top:400px;text-align:center;font:600 92px var(--font-body);letter-spacing:.01em">
+        Y<sub style="font-size:.45em">ijk</sub> = μ + <span class="dog">α<sub style="font-size:.45em">i</sub></span> + <span class="cat">β<sub style="font-size:.45em">j</sub></span> + (αβ)<sub style="font-size:.45em">ij</sub> + ε<sub style="font-size:.45em">ijk</sub>
+    </div>
+    <div class="body" style="top:620px;bottom:200px;display:grid;grid-template-columns:repeat(4,1fr);gap:30px">
+        <div class="card reveal d3" style="padding-top:56px"><div style="text-transform:none;letter-spacing:.06em;font-size:24px" class="tag dog" style="border-color:var(--dog)">α<sub>i</sub> · especie</div><p>i = perro, gato</p></div>
+        <div class="card reveal d4" style="padding-top:56px"><div style="text-transform:none;letter-spacing:.06em;font-size:24px" class="tag cat" style="border-color:var(--cat)">β<sub>j</sub> · edad</div><p>j = cría … adulto mayor</p></div>
+        <div class="card reveal d5" style="padding-top:56px"><div style="text-transform:none;letter-spacing:.06em;font-size:24px" class="tag">(αβ)<sub>ij</sub></div><p>interacción</p></div>
+        <div class="card reveal d6" style="padding-top:56px"><div style="text-transform:none;letter-spacing:.06em;font-size:24px" class="tag">ε<sub>ijk</sub></div><p>error ~ NID(0, σ²)</p></div>
+    </div>
+    <p class="note reveal d7">Efectos fijos, balanceado, sin bloques. Restricciones: Σα<sub>i</sub> = 0, Σβ<sub>j</sub> = 0, Σ(αβ)<sub>ij</sub> = 0 por filas y columnas.</p>
+</section>
+
+<!-- =====================================================
+     08 · CONTROL DE LA DEPENDENCIA TEMPORAL
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>04 · Control del tiempo</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>08 / 20</span></div>
+    <div class="kicker reveal">Sin factor de bloqueo</div>
+    <h2 class="title reveal d1">12 años de registros: <em>¿y el tiempo?</em></h2>
+    <div class="body" style="top:390px;bottom:250px;display:grid;grid-template-columns:repeat(4,1fr);gap:30px">
+        <div class="card reveal d2"><div class="stat" style="font-size:96px;color:var(--signal)">01</div><div class="tag" style="margin-top:16px">Un registro</div><p>por animal: su último desenlace válido.</p></div>
+        <div class="card reveal d3"><div class="stat" style="font-size:96px;color:var(--signal)">02</div><div class="tag" style="margin-top:16px">Todo el periodo</div><p>cada grupo mezcla animales de los 12 años.</p></div>
+        <div class="card reveal d4"><div class="stat" style="font-size:96px;color:var(--signal)">03</div><div class="tag" style="margin-top:16px">Sin repetidos</div><p>ningún animal está en dos unidades.</p></div>
+        <div class="card reveal d5"><div class="stat" style="font-size:96px;color:var(--signal)">04</div><div class="tag" style="margin-top:16px">Verificación</div><p>residuos vs. fecha real y ANCOVA.</p></div>
+    </div>
+    <p class="note reveal d6">Bloquear por periodo se descartó: gato adulto mayor (2 454 animales) no alcanza para 10 grupos de 100 en cada bloque.</p>
+</section>
+
+<!-- =====================================================
+     09 · ORDEN DE EJECUCIÓN (mapa de calor)
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>05 · Orden de ejecución</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>09 / 20</span></div>
+    <div class="kicker reveal">R · set.seed(123) · slice_sample(prop = 1)</div>
+    <h2 class="title reveal d1">80 corridas en <em>orden aleatorio</em></h2>
+    <div class="reveal d2" id="runGrid" style="position:absolute;left:176px;top:330px;width:1624px"></div>
+    <p class="note reveal d4">Cada celda es el número de corrida de una réplica; más oscuro = se ejecutó antes. Ningún tratamiento se concentra al inicio o al final.</p>
+</section>
+
+<!-- =====================================================
+     10 · DE 173 775 A 8 000
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>06 · Ejecución</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>10 / 20</span></div>
+    <div class="kicker reveal">Ejecución y recolección</div>
+    <h2 class="title reveal d1">De 173 775 <em>a 8 000</em></h2>
+    <div class="body reveal d2" style="top:370px;bottom:150px;display:grid;grid-template-columns:1fr 1fr;gap:70px">
+        <div id="funnel"></div>
+        <div id="avail"></div>
+    </div>
+    <p class="note reveal d4">Todos los tratamientos superan los 1 000 necesarios; el más pequeño, gato adulto mayor, tiene 2 454.</p>
+</section>
+
+<!-- =====================================================
+     11 · DIFICULTADES
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>06 · Dificultades</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>11 / 20</span></div>
+    <div class="kicker reveal">Dificultades</div>
+    <h2 class="title reveal d1">Lo que falló y <em>cómo se corrigió</em></h2>
+    <div class="body" style="top:380px;bottom:220px;display:grid;grid-template-columns:repeat(4,1fr);gap:30px">
+        <div class="card reveal d2"><div class="tag">Duplicados</div><p><span class="mono" style="font-size:22px">distinct(.fromLast)</span> no existe: se quedaba con el primero.</p><p style="margin-top:16px;color:var(--dog);font-weight:600">→ Cambió el resultado de 77 de las 80 corridas.</p></div>
+        <div class="card reveal d3"><div class="tag">Fechas</div><p><span class="mono" style="font-size:22px">ymd_hms()</span> vaciaba los registros de las 00:00:00.</p><p style="margin-top:16px;color:var(--dog);font-weight:600">→ 204 fechas recuperadas con as_datetime().</p></div>
+        <div class="card reveal d4"><div class="tag">Edad</div><p>Venía como texto en años, meses, semanas o días.</p><p style="margin-top:16px;color:var(--dog);font-weight:600">→ Conversión a años; sin edad, fuera.</p></div>
+        <div class="card reveal d5"><div class="tag">Columnas</div><p>El portal usa <span class="mono" style="font-size:22px">animal_id</span>; el código, «Animal ID».</p><p style="margin-top:16px;color:var(--dog);font-weight:600">→ Renombrado al cargar.</p></div>
+    </div>
+    <p class="note reveal d6">Control automático al final: 80 corridas, 10 réplicas por tratamiento, 100 animales por grupo y proporciones entre 0 y 1.</p>
+</section>
+
+<!-- =====================================================
+     12 · MEDIAS POR TRATAMIENTO
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>07 · Análisis descriptivo</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>12 / 20</span></div>
+    <div class="kicker reveal">Proporción media de adopción · 10 réplicas por barra</div>
+    <h2 class="title reveal d1"><em class="dog" style="color:var(--dog)">Perros</em> por encima en cada edad</h2>
+    <div class="reveal d2" id="barChart" style="position:absolute;left:176px;right:120px;top:350px;height:600px"></div>
+    <p class="note reveal d4">Máximo: perro joven (66,5 %). Mínimo: gato adulto mayor (48,3 %). La desviación estándar va de 2,4 a 5,9 p. p.</p>
+</section>
+
+<!-- =====================================================
+     13 · GRÁFICO DE INTERACCIÓN
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>07 · Interacción</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>13 / 20</span></div>
+    <div class="kicker reveal">Gráfico de interacción</div>
+    <h2 class="title reveal d1">A más edad, <em>menos adopción</em></h2>
+    <div class="reveal d2" id="lineChart" style="position:absolute;left:176px;top:350px;width:1180px;height:600px"></div>
+    <div style="position:absolute;right:120px;top:380px;width:400px;display:flex;flex-direction:column;gap:28px">
+        <div class="card reveal d3" style="padding-top:52px"><div class="stat" style="font-size:96px">7,6 p. p.</div><div class="stat-lab">brecha en jóvenes</div></div>
+        <div class="card reveal d4" style="padding-top:52px"><div class="stat" style="font-size:96px">0,8 p. p.</div><div class="stat-lab">brecha en adultos</div></div>
+    </div>
+    <p class="note reveal d5">Las líneas no son paralelas, pero ¿es real o es ruido? Lo decide el ANOVA.</p>
+</section>
+
+<!-- =====================================================
+     14 · SUPUESTOS
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>08 · Supuestos</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>14 / 20</span></div>
+    <div class="kicker reveal">Residuos del modelo inicial · <span class="nc">α</span> = 0,05</div>
+    <h2 class="title reveal d1">Los tres supuestos <em>se cumplen</em></h2>
+    <div class="body" style="top:380px;bottom:300px;display:grid;grid-template-columns:repeat(4,1fr);gap:30px">
+        <div class="card reveal d2"><div class="tag">Shapiro-Wilk</div><h3>Normalidad</h3><div class="row"><span>W</span><span>0,993</span></div><div class="row"><span>p</span><span>0,94</span></div></div>
+        <div class="card reveal d3"><div class="tag">Levene</div><h3>Varianzas</h3><div class="row"><span>F</span><span>0,651</span></div><div class="row"><span>p</span><span>0,71</span></div></div>
+        <div class="card reveal d4"><div class="tag">Bartlett</div><h3>Varianzas</h3><div class="row"><span>K²</span><span>8,37</span></div><div class="row"><span>p</span><span>0,30</span></div></div>
+        <div class="card reveal d5"><div class="tag">Durbin-Watson</div><h3>Independencia</h3><div class="row"><span>DW</span><span>2,138</span></div><div class="row"><span>p</span><span>0,71</span></div></div>
+    </div>
+    <div class="stamp ok stamp-in" style="position:absolute;right:180px;top:810px;font-size:48px;--r:-4deg">No se rechaza H₀</div>
+    <p class="note reveal d6">Se aplica la prueba F paramétrica sobre la proporción sin transformar: no hizo falta el arcoseno.</p>
+</section>
+
+<!-- =====================================================
+     15 · EL TIEMPO NO CAMBIA LAS CONCLUSIONES
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>08 · Dependencia temporal</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>15 / 20</span></div>
+    <div class="kicker reveal">Adopción en la muestra por periodo</div>
+    <h2 class="title reveal d1">El tiempo <em>no cambia el resultado</em></h2>
+    <div class="reveal d2" id="periodChart" style="position:absolute;left:176px;top:390px;width:860px;height:540px"></div>
+    <div class="card reveal d3" style="position:absolute;right:120px;top:400px;width:680px">
+        <div class="tag">Verificaciones</div>
+        <div class="row"><span>Residuos vs. fecha</span><span>p = 0,29</span></div>
+        <div class="row"><span>DW por fecha</span><span>p = 0,55</span></div>
+        <div class="row"><span>ANCOVA · especie</span><span style="color:var(--signal)">p = 0,0006</span></div>
+        <div class="row"><span>ANCOVA · edad</span><span style="color:var(--signal)">p = 2×10⁻¹⁰</span></div>
+    </div>
+    <p class="note reveal d5">Ajustando por la fecha, especie y edad siguen siendo significativas. La regresión logística (8 000 animales) da razones de odds casi iguales.</p>
+</section>
+
+<!-- =====================================================
+     16 · TABLA ANOVA
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>09 · Pruebas de hipótesis</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>16 / 20</span></div>
+    <div class="kicker reveal">ANOVA factorial 2 × 4 · <span class="nc">α</span> = 0,05</div>
+    <h2 class="title reveal d1">Especie y edad sí; <em>la interacción no</em></h2>
+    <div class="body" style="top:380px;bottom:160px;display:flex;flex-direction:column;gap:24px">
+        <div class="card nohole reveal d2" style="display:grid;grid-template-columns:420px 1fr 1fr 1fr 380px;align-items:center;padding:30px 44px">
+            <h3 style="margin:0">Especie <span class="dog">(A)</span></h3>
+            <div class="mono" style="font-size:28px">F = 11,17</div><div class="mono" style="font-size:28px">F<sub>tabla</sub> = 3,97</div><div class="mono" style="font-size:28px">p = 0,0013</div>
+            <div><span class="stamp" style="font-size:34px">Se rechaza H₀</span></div>
+        </div>
+        <div class="card nohole reveal d3" style="display:grid;grid-template-columns:420px 1fr 1fr 1fr 380px;align-items:center;padding:30px 44px">
+            <h3 style="margin:0">Edad <span class="cat">(B)</span></h3>
+            <div class="mono" style="font-size:28px">F = 39,56</div><div class="mono" style="font-size:28px">F<sub>tabla</sub> = 2,73</div><div class="mono" style="font-size:28px">p = 3,2×10⁻¹⁵</div>
+            <div><span class="stamp" style="font-size:34px">Se rechaza H₀</span></div>
+        </div>
+        <div class="card nohole reveal d4" style="display:grid;grid-template-columns:420px 1fr 1fr 1fr 380px;align-items:center;padding:30px 44px">
+            <h3 style="margin:0">Especie × Edad</h3>
+            <div class="mono" style="font-size:28px">F = 1,94</div><div class="mono" style="font-size:28px">F<sub>tabla</sub> = 2,73</div><div class="mono" style="font-size:28px">p = 0,1302</div>
+            <div><span class="stamp grey" style="font-size:34px">No se rechaza</span></div>
+        </div>
+    </div>
+    <p class="note reveal d5">Sin interacción, la brecha entre edades es la misma en perros y gatos: los efectos se leen por separado.</p>
+</section>
+
+<!-- =====================================================
+     17 · TUKEY
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>09 · Tukey HSD</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>17 / 20</span></div>
+    <div class="kicker reveal">Comparaciones múltiples · IC al 95 %</div>
+    <h2 class="title reveal d1">La caída fuerte llega <em>a los 8 años</em></h2>
+    <div class="reveal d2" id="tukeyChart" style="position:absolute;left:176px;top:360px;width:1080px;height:580px"></div>
+    <div style="position:absolute;right:120px;top:370px;width:500px;display:flex;flex-direction:column;gap:16px">
+        <div class="card nohole reveal d3" style="padding:22px 32px;display:flex;align-items:center;gap:24px"><span class="stat" style="font-size:72px;color:var(--dog)">a</span><span style="flex:1;font:600 30px var(--font-body)">Cría</span><span class="mono" style="font-size:30px">64,1 %</span></div>
+        <div class="card nohole reveal d4" style="padding:22px 32px;display:flex;align-items:center;gap:24px"><span class="stat" style="font-size:72px;color:var(--dog)">a</span><span style="flex:1;font:600 30px var(--font-body)">Joven</span><span class="mono" style="font-size:30px">62,7 %</span></div>
+        <div class="card nohole reveal d5" style="padding:22px 32px;display:flex;align-items:center;gap:24px"><span class="stat" style="font-size:72px;color:var(--ink-soft)">b</span><span style="flex:1;font:600 30px var(--font-body)">Adulto</span><span class="mono" style="font-size:30px">58,7 %</span></div>
+        <div class="card nohole reveal d6" style="padding:22px 32px;display:flex;align-items:center;gap:24px"><span class="stat" style="font-size:72px;color:var(--signal)">c</span><span style="flex:1;font:600 30px var(--font-body)">Adulto mayor</span><span class="mono" style="font-size:30px">49,5 %</span></div>
+    </div>
+    <p class="note reveal d7">Solo Joven – Cría contiene el cero (gris). Por especie: los gatos tienen 3,5 p. p. menos que los perros (57,0 % frente a 60,5 %).</p>
+</section>
+
+<!-- =====================================================
+     18 · MODELO FINAL
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>10 · Modelo final</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>18 / 20</span></div>
+    <div class="kicker reveal"><span class="nc">Y<sub>ijk</sub> = μ + α<sub>i</sub> + β<sub>j</sub> + ε<sub>ijk</sub></span> · R² = 0,625</div>
+    <h2 class="title reveal d1">Modelo aditivo, <em>sin interacción</em></h2>
+    <div class="reveal d2" id="effectsChart" style="position:absolute;left:176px;top:370px;width:1000px;height:560px"></div>
+    <div style="position:absolute;right:120px;top:380px;width:560px;display:flex;flex-direction:column;gap:28px">
+        <div class="card reveal d3" style="padding-top:52px"><div class="stat dog" style="font-size:120px">65,8 %</div><div class="stat-lab">Perro cría · máximo</div></div>
+        <div class="card reveal d4" style="padding-top:52px"><div class="stat cat" style="font-size:120px">47,7 %</div><div class="stat-lab">Gato adulto mayor · mínimo</div></div>
+    </div>
+    <p class="note reveal d5">Entre el mejor y el peor perfil esperado hay 18,1 p. p. Quitar la interacción solo baja R² de 0,653 a 0,625.</p>
+</section>
+
+<!-- =====================================================
+     19 · CONCLUSIONES
+     ===================================================== -->
+<section class="slide">
+    <div class="strip"><span>11 · Conclusiones</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>19 / 20</span></div>
+    <div class="kicker reveal">Conclusiones</div>
+    <h2 class="title reveal d1">La edad pesa <em>más que la especie</em></h2>
+    <div class="body" style="top:380px;bottom:110px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:28px 40px">
+        <div class="card reveal d2" style="display:flex;gap:30px;align-items:center;padding:36px 40px"><span class="stat cat" style="font-size:120px;min-width:250px">14,6</span><p><b>p. p. separan</b> a crías de adultos mayores (p ≈ 3×10⁻¹⁵).</p></div>
+        <div class="card reveal d3" style="display:flex;gap:30px;align-items:center;padding:36px 40px"><span class="stat dog" style="font-size:120px;min-width:250px">3,5</span><p><b>p. p. separan</b> a perros de gatos (p = 0,0013).</p></div>
+        <div class="card reveal d4" style="display:flex;gap:30px;align-items:center;padding:36px 40px"><span class="stat" style="font-size:120px;min-width:250px">0,13</span><p><b>p de la interacción:</b> el modelo aditivo explica el 62,5 %.</p></div>
+        <div class="card reveal d5" style="display:flex;gap:30px;align-items:center;padding:36px 40px"><span class="stat" style="font-size:120px;min-width:250px">✓</span><p><b>Supuestos y tiempo:</b> se cumplen y no cambian las conclusiones.</p></div>
+    </div>
+</section>
+
+<!-- =====================================================
+     20 · RECOMENDACIÓN, LÍMITES Y CIERRE
+     ===================================================== -->
+<section class="slide dark">
+    <div class="strip"><span>Gracias</span></div>
+    <div class="meta"><span>AA3 · GRUPO 4</span><span>20 / 20</span></div>
+    <div class="kicker reveal">Para el refugio</div>
+    <h2 class="title reveal d1">Prioridad: <em>8 años o más</em></h2>
+    <div class="body" style="top:380px;bottom:400px;display:grid;grid-template-columns:1fr 1fr;gap:44px">
+        <div class="card reveal d2" style="color:var(--ink)"><div class="tag">Recomendación</div><p>Más difusión para los adultos mayores, sobre todo los gatos. Para probar si una estrategia funciona, hay que asignarla al azar.</p></div>
+        <div class="card reveal d3" style="color:var(--ink)"><div class="tag">Límites</div><p>Asociación, no causa. Raza, tamaño o salud no se midieron. Un solo refugio, 2013–2025.</p></div>
+    </div>
+    <div class="reveal d4" style="position:absolute;right:120px;top:740px;text-align:right">
+        <div style="font:900 200px/0.85 var(--font-display);text-transform:uppercase;color:var(--signal)">¿Preguntas?</div>
+    </div>
+    <div class="reveal d5" style="position:absolute;left:176px;bottom:70px;font:400 22px/1.55 var(--font-mono);opacity:.8">
+        Grupo 4 · 1EST14 PUCP<br>
+        Datos: Austin Animal Center Outcomes · Análisis en R
+    </div>
+</section>
+
+</main>
+</div>
+
+<div class="deck-controls" aria-hidden="true"><span id="counter">1 / 20</span><span>← → · E editar</span></div>
+
+<script>
+/* ===========================================
+   DATOS DEL INFORME (fuente: AA3-H0784-G04_final.pdf)
+   =========================================== */
+const AGES = ['Cría', 'Joven', 'Adulto', 'Adulto mayor'];
+const MEANS = { perro: [65.7, 66.5, 59.1, 50.6], gato: [62.4, 58.9, 58.3, 48.3] };
+const RUNS = [ // Tabla 8.1: número de corrida por réplica R1..R10
+    ['T1 Perro · Cría',       [62,18,80,32,29,31,5,17,11,75]],
+    ['T2 Perro · Joven',      [41,21,23,37,16,57,9,38,2,52]],
+    ['T3 Perro · Adulto',     [33,6,8,63,30,64,79,78,56,7]],
+    ['T4 Perro · A. mayor',   [3,65,25,55,46,39,12,51,68,69]],
+    ['T5 Gato · Cría',        [54,76,35,72,10,14,36,60,43,66]],
+    ['T6 Gato · Joven',       [1,28,73,42,77,20,71,40,24,50]],
+    ['T7 Gato · Adulto',      [49,67,74,70,44,53,15,45,13,34]],
+    ['T8 Gato · A. mayor',    [61,26,47,4,27,58,22,48,19,59]]
+];
+const AVAIL = [['T1',25299,'p'],['T2',22685,'p'],['T3',11220,'p'],['T4',3920,'p'],['T5',41603,'g'],['T6',8408,'g'],['T7',4038,'g'],['T8',2454,'g']];
+const TUKEY = [ // diferencia, IC inf, IC sup (p. p.), p ajustado
+    ['Joven – Cría', -1.35, -5.31, 2.61, '0,81'],
+    ['Adulto – Cría', -5.35, -9.31, -1.39, '0,004'],
+    ['A. mayor – Cría', -14.60, -18.56, -10.64, '<0,001'],
+    ['Adulto – Joven', -4.00, -7.96, -0.04, '0,047'],
+    ['A. mayor – Joven', -13.25, -17.21, -9.29, '<0,001'],
+    ['A. mayor – Adulto', -9.25, -13.21, -5.29, '<0,001']
+];
+const PERIODS = [['2013–16', 50.9, 2645], ['2017–19', 58.9, 2353], ['2020–22', 61.3, 1631], ['2023–25', 70.5, 1371]];
+const EFFECTS = [['Perro', 1.75, 'dog'], ['Gato', -1.75, 'cat'], ['Cría', 5.33, 'ink'], ['Joven', 3.98, 'ink'], ['Adulto', -0.03, 'ink'], ['Adulto mayor', -9.28, 'ink']];
+
+const C = n => getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim();
+const fmt = v => v.toFixed(1).replace('.', ',');
+const svg = (w, h, inner) => `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">${inner}</svg>`;
+
+/* ===========================================
+   GRÁFICOS (SVG generado a partir de los datos)
+   =========================================== */
+function renderTreatGrid() {
+    const el = document.getElementById('treatGrid');
+    const ranges = ['< 1 año', '1 a < 3', '3 a < 8', '≥ 8 años'];
+    let h = `<div style="display:grid;grid-template-columns:220px repeat(4,1fr);grid-template-rows:90px 1fr 1fr;gap:22px;height:100%">`;
+    h += `<div></div>` + AGES.map((a, i) => `<div style="align-self:end;font:800 40px var(--font-display);text-transform:uppercase">${a}<div class="mono" style="font-size:20px;font-weight:500;opacity:.7">${ranges[i]}</div></div>`).join('');
+    ['Perro', 'Gato'].forEach((sp, r) => {
+        const col = r ? 'var(--cat)' : 'var(--dog)';
+        h += `<div style="align-self:center;font:900 64px var(--font-display);text-transform:uppercase;color:${col}">${sp}</div>`;
+        for (let j = 0; j < 4; j++) {
+            h += `<div class="card" style="padding:44px 28px 20px;border-top:10px solid ${col}">
+                <div style="font:900 80px/1 var(--font-display);color:${col}">T${r * 4 + j + 1}</div>
+                <div class="mono" style="font-size:22px;margin-top:6px">a${r + 1}b${j + 1} · 10 réplicas</div></div>`;
+        }
+    });
+    el.innerHTML = h + `</div>`;
+}
+
+function renderRunGrid() {
+    const el = document.getElementById('runGrid');
+    const lerp = (a, b, t) => Math.round(a + (b - a) * t);
+    // Corrida temprana = tinta oscura; tardía = kraft claro
+    const color = n => { const t = (n - 1) / 79; return `rgb(${lerp(42,240,t)},${lerp(32,228,t)},${lerp(25,205,t)})`; };
+    let h = `<div style="display:grid;grid-template-columns:300px repeat(10,1fr);gap:6px;font-family:var(--font-mono)">`;
+    h += `<div></div>` + Array.from({ length: 10 }, (_, i) => `<div style="text-align:center;font-size:20px;font-weight:600;padding-bottom:4px">R${i + 1}</div>`).join('');
+    RUNS.forEach(([lab, runs], r) => {
+        h += `<div style="font-size:22px;font-weight:500;align-self:center;color:${r < 4 ? 'var(--dog)' : 'var(--cat)'}">${lab}</div>`;
+        runs.forEach(n => {
+            h += `<div style="background:${color(n)};color:${n < 42 ? '#E7D9BE' : '#2A2019'};height:62px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:600">${n}</div>`;
+        });
+    });
+    el.innerHTML = h + `</div>`;
+}
+
+function renderFunnel() {
+    const steps = [['Base original', 173775], ['Tras filtros', 129389], ['Animales únicos', 119627], ['Muestra (8 × 1 000)', 8000]];
+    let h = `<div class="mono" style="font-size:20px;letter-spacing:.14em;margin-bottom:22px">REGISTROS EN CADA ETAPA</div>`;
+    steps.forEach(([lab, n], i) => {
+        const w = Math.max(2.5, n / 173775 * 100);
+        const col = i === 3 ? 'var(--signal)' : 'var(--ink)';
+        h += `<div style="margin-bottom:26px">
+            <div style="display:flex;justify-content:space-between;font:500 26px var(--font-body);margin-bottom:8px"><span>${lab}</span><span class="mono" style="font-weight:600">${n.toLocaleString('es-PE').replace(/,/g, ' ')}</span></div>
+            <div style="height:44px;background:rgba(42,32,25,.08);border-radius:6px"><div class="grow-x" style="height:100%;width:${w}%;background:${col};border-radius:6px"></div></div></div>`;
+    });
+    document.getElementById('funnel').innerHTML = h;
+
+    // Disponibles por tratamiento, con la línea de 1 000 necesarios
+    const W = 760, H = 470, x0 = 70, base = 400, top = 80, max = 42000;
+    const y = v => base - (v / max) * (base - top);
+    let s = `<text x="0" y="16" style="font-size:20px;letter-spacing:2px;font-weight:600">DISPONIBLES POR TRATAMIENTO · - - 1 000 NECESARIOS</text>`;
+    AVAIL.forEach(([t, n, sp], i) => {
+        const x = x0 + i * 85, col = sp === 'p' ? C('dog') : C('cat');
+        s += `<rect class="grow" x="${x}" y="${y(n)}" width="60" height="${base - y(n)}" fill="${col}" rx="3"/>`;
+        s += `<text x="${x + 30}" y="${y(n) - 10}" text-anchor="middle" style="font-size:18px;font-weight:600">${(n / 1000).toFixed(1).replace('.', ',')}k</text>`;
+        s += `<text x="${x + 30}" y="${base + 32}" text-anchor="middle" style="font-size:20px">${t}</text>`;
+    });
+    s += `<line x1="${x0 - 10}" x2="${x0 + 8 * 85}" y1="${y(1000)}" y2="${y(1000)}" stroke="${C('ink')}" stroke-width="3" stroke-dasharray="8 6"/>`;
+    document.getElementById('avail').innerHTML = svg(W, H, s);
+}
+
+function renderBarChart() {
+    const W = 1620, H = 600, x0 = 90, base = 520, top = 40, lo = 30, hi = 70;
+    const y = v => base - (v - lo) / (hi - lo) * (base - top);
+    let s = '';
+    for (let v = lo; v <= hi; v += 10) {
+        s += `<line class="gridl" x1="${x0}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${x0 - 16}" y="${y(v) + 7}" text-anchor="end" style="font-size:20px">${v} %</text>`;
+    }
+    const gw = (W - x0) / 4;
+    AGES.forEach((a, j) => {
+        const cx = x0 + gw * j + gw / 2;
+        [['perro', C('dog'), -1], ['gato', C('cat'), 1]].forEach(([sp, col, d]) => {
+            const v = MEANS[sp][j], bx = cx + (d < 0 ? -150 : 10);
+            s += `<rect class="grow" x="${bx}" y="${y(v)}" width="140" height="${base - y(v)}" fill="${col}" rx="4"/>`;
+            s += `<text x="${bx + 70}" y="${y(v) - 14}" text-anchor="middle" style="font-size:30px;font-weight:600">${fmt(v)}</text>`;
+        });
+        s += `<text x="${cx}" y="${base + 48}" text-anchor="middle" style="font-family:'Big Shoulders Display';font-size:40px;font-weight:800;text-transform:uppercase">${a.toUpperCase()}</text>`;
+    });
+    s += `<line class="axis" x1="${x0}" x2="${W}" y1="${base}" y2="${base}"/>`;
+    s += `<rect x="${W - 330}" y="0" width="22" height="22" fill="${C('dog')}"/><text x="${W - 300}" y="19" style="font-size:22px">Perro</text>`;
+    s += `<rect x="${W - 170}" y="0" width="22" height="22" fill="${C('cat')}"/><text x="${W - 140}" y="19" style="font-size:22px">Gato</text>`;
+    document.getElementById('barChart').innerHTML = svg(W, H, s);
+}
+
+function renderLineChart() {
+    const W = 1180, H = 600, x0 = 90, x1 = 1120, base = 520, top = 30, lo = 45, hi = 70;
+    const y = v => base - (v - lo) / (hi - lo) * (base - top);
+    const x = j => x0 + 40 + j * (x1 - x0 - 80) / 3;
+    let s = '';
+    for (let v = 45; v <= 70; v += 5) s += `<line class="gridl" x1="${x0}" x2="${x1}" y1="${y(v)}" y2="${y(v)}"/><text x="${x0 - 14}" y="${y(v) + 7}" text-anchor="end" style="font-size:20px">${v} %</text>`;
+    // Brechas destacadas (jóvenes y adultos)
+    [[1, '7,6'], [2, '0,8']].forEach(([j, t]) => {
+        s += `<line x1="${x(j) + 28}" x2="${x(j) + 28}" y1="${y(MEANS.perro[j])}" y2="${y(MEANS.gato[j])}" stroke="${C('ink')}" stroke-width="3"/>`;
+        s += `<text x="${x(j) + 40}" y="${(y(MEANS.perro[j]) + y(MEANS.gato[j])) / 2 + 8}" style="font-size:24px;font-weight:600">${t}</text>`;
+    });
+    [['perro', C('dog')], ['gato', C('cat')]].forEach(([sp, col]) => {
+        const pts = MEANS[sp].map((v, j) => `${x(j)},${y(v)}`).join(' ');
+        s += `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="7" stroke-linejoin="round" pathLength="1" class="draw"/>`;
+        MEANS[sp].forEach((v, j) => s += `<circle cx="${x(j)}" cy="${y(v)}" r="13" fill="${col}" stroke="${C('card')}" stroke-width="4"/>`);
+        const lv = MEANS[sp][0];
+        s += `<text x="${x(0)}" y="${y(lv) + (sp === 'perro' ? -28 : 50)}" text-anchor="middle" style="font-size:26px;font-weight:600;fill:${col}">${sp === 'perro' ? 'Perro' : 'Gato'}</text>`;
+    });
+    AGES.forEach((a, j) => s += `<text x="${x(j)}" y="${base + 48}" text-anchor="middle" style="font-family:'Big Shoulders Display';font-size:36px;font-weight:800">${a.toUpperCase()}</text>`);
+    s += `<line class="axis" x1="${x0}" x2="${x1}" y1="${base}" y2="${base}"/>`;
+    document.getElementById('lineChart').innerHTML = svg(W, H, s);
+}
+
+function renderTukey() {
+    const W = 1080, H = 580, x0 = 290, x1 = 900, lo = -20, hi = 5, top = 30, rowH = 82;
+    const x = v => x0 + (v - lo) / (hi - lo) * (x1 - x0);
+    let s = '';
+    for (let v = -20; v <= 5; v += 5) s += `<line class="gridl" x1="${x(v)}" x2="${x(v)}" y1="${top - 10}" y2="${top + rowH * 6}"/><text x="${x(v)}" y="${top + rowH * 6 + 34}" text-anchor="middle" style="font-size:20px">${v}</text>`;
+    s += `<line x1="${x(0)}" x2="${x(0)}" y1="${top - 14}" y2="${top + rowH * 6}" stroke="${C('ink')}" stroke-width="3" stroke-dasharray="8 6"/>`;
+    TUKEY.forEach(([lab, d, a, b, p], i) => {
+        const yy = top + rowH * i + rowH / 2, sig = b < 0, col = sig ? C('signal') : C('muted');
+        s += `<text x="0" y="${yy + 8}" style="font-size:24px;font-weight:500">${lab}</text>`;
+        s += `<line class="grow-x" x1="${x(a)}" x2="${x(b)}" y1="${yy}" y2="${yy}" stroke="${col}" stroke-width="8" stroke-linecap="round"/>`;
+        s += `<circle cx="${x(d)}" cy="${yy}" r="12" fill="${col}"/>`;
+        s += `<text x="${W}" y="${yy + 7}" text-anchor="end" style="font-size:22px;fill:${C('ink-soft')}">p ${p.startsWith('<') ? p : '= ' + p}</text>`;
+    });
+    s += `<text x="${(x0 + x1) / 2}" y="${H - 6}" text-anchor="middle" style="font-size:20px">diferencia en p. p.</text>`;
+    document.getElementById('tukeyChart').innerHTML = svg(W, H, s);
+}
+
+function renderPeriod() {
+    const W = 860, H = 540, x0 = 20, base = 440, top = 40, max = 80;
+    const y = v => base - v / max * (base - top);
+    let s = '';
+    PERIODS.forEach(([lab, v, n], i) => {
+        const bx = x0 + i * 210, col = i === 3 ? C('signal') : C('ink');
+        s += `<rect class="grow" x="${bx}" y="${y(v)}" width="170" height="${base - y(v)}" fill="${col}" rx="4"/>`;
+        s += `<text x="${bx + 85}" y="${y(v) - 16}" text-anchor="middle" style="font-family:'Big Shoulders Display';font-size:56px;font-weight:900">${fmt(v)} %</text>`;
+        s += `<text x="${bx + 85}" y="${base + 40}" text-anchor="middle" style="font-size:24px;font-weight:600">${lab}</text>`;
+        s += `<text x="${bx + 85}" y="${base + 72}" text-anchor="middle" style="font-size:19px;fill:${C('ink-soft')}">n = ${n.toLocaleString('es-PE').replace(/,/g, ' ')}</text>`;
+    });
+    s += `<line class="axis" x1="0" x2="${W}" y1="${base}" y2="${base}"/>`;
+    document.getElementById('periodChart').innerHTML = svg(W, H, s);
+}
+
+function renderEffects() {
+    const W = 1000, H = 560, x0 = 260, x1 = 980, lo = -11, hi = 7, rowH = 80, top = 20;
+    const x = v => x0 + (v - lo) / (hi - lo) * (x1 - x0);
+    let s = `<line x1="${x(0)}" x2="${x(0)}" y1="${top - 10}" y2="${top + rowH * 6 + 10}" stroke="${C('ink')}" stroke-width="3"/>`;
+    s += `<line x1="0" x2="${x1}" y1="${top + rowH * 2}" y2="${top + rowH * 2}" stroke="${C('kraft-3')}" stroke-width="2" stroke-dasharray="6 6"/>`;
+    EFFECTS.forEach(([lab, v, c], i) => {
+        const yy = top + rowH * i + rowH / 2, col = C(c === 'ink' ? (v < -5 ? 'signal' : 'ink') : c);
+        const a = Math.min(x(0), x(v)), w = Math.max(4, Math.abs(x(v) - x(0)));
+        s += `<text x="0" y="${yy + 9}" style="font-family:'Big Shoulders Display';font-size:34px;font-weight:800">${lab.toUpperCase()}</text>`;
+        s += `<rect class="grow-x" x="${a}" y="${yy - 22}" width="${w}" height="44" fill="${col}" rx="4" style="transform-origin:${v < 0 ? 'right' : 'left'}"/>`;
+        const tx = v < 0 ? a - 14 : a + w + 14;
+        s += `<text x="${tx}" y="${yy + 9}" text-anchor="${v < 0 ? 'end' : 'start'}" style="font-size:24px;font-weight:600">${v > 0 ? '+' : v < -0.05 ? '−' : ''}${Math.abs(v).toFixed(1).replace('.', ',')}</text>`;
+    });
+    s += `<text x="${x(0)}" y="${H - 8}" text-anchor="middle" style="font-size:20px">0 = media general (58,7 %)</text>`;
+    document.getElementById('effectsChart').innerHTML = svg(W, H, s);
+}
+
+/* Animación de dibujo de las líneas del gráfico de interacción */
+const drawStyle = document.createElement('style');
+drawStyle.textContent = `.draw{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.4s var(--ease) .3s}.slide.visible .draw{stroke-dashoffset:0}`;
+document.head.appendChild(drawStyle);
+
+/* ===========================================
+   CONTROLADOR DE LA PRESENTACIÓN
+   Teclado, rueda, toque y #número en la URL
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = document.querySelectorAll('.slide');
+        this.stage = document.getElementById('deckStage');
+        this.current = 0;
+        this.lock = false;
+        this.setupStageScale();
+        this.setupKeyboardNav();
+        this.setupTouchNav();
+        this.setupWheelNav();
+        const start = parseInt(location.hash.slice(1), 10);
+        this.show(Number.isFinite(start) ? start - 1 : 0);
+    }
+    setupStageScale() {
+        const scale = () => {
+            const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+            this.stage.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px, ${(innerHeight - 1080 * k) / 2}px) scale(${k})`;
+        };
+        scale();
+        addEventListener('resize', scale);
+    }
+    setupKeyboardNav() {
+        document.addEventListener('keydown', e => {
+            if (document.body.classList.contains('editing')) return;
+            if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); this.show(this.current + 1); }
+            if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); this.show(this.current - 1); }
+            if (e.key === 'Home') this.show(0);
+            if (e.key === 'End') this.show(this.slides.length - 1);
+        });
+    }
+    setupTouchNav() {
+        let sx = 0;
+        addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+        addEventListener('touchend', e => {
+            const dx = e.changedTouches[0].clientX - sx;
+            if (Math.abs(dx) > 50) this.show(this.current + (dx < 0 ? 1 : -1));
+        });
+    }
+    setupWheelNav() {
+        addEventListener('wheel', e => {
+            if (this.lock || document.body.classList.contains('editing')) return;
+            this.lock = true;
+            setTimeout(() => this.lock = false, 700);
+            this.show(this.current + (e.deltaY > 0 ? 1 : -1));
+        }, { passive: true });
+    }
+    show(i) {
+        this.current = Math.max(0, Math.min(i, this.slides.length - 1));
+        this.slides.forEach((s, j) => {
+            s.classList.toggle('active', j === this.current);
+            s.classList.toggle('visible', j === this.current);
+        });
+        document.getElementById('counter').textContent = `${this.current + 1} / ${this.slides.length}`;
+        document.getElementById('progress').style.width = `${(this.current + 1) / this.slides.length * 100}%`;
+        history.replaceState(null, '', '#' + (this.current + 1));
+    }
+}
+
+/* ===========================================
+   EDICIÓN EN LÍNEA
+   E o esquina superior izquierda: activar · Ctrl+S: descargar HTML
+   =========================================== */
+class InlineEditor {
+    constructor() {
+        this.isActive = false;
+        this.key = 'aa3-deck-edits-v1';
+        this.selector = '.slide h1, .slide h2, .slide h3, .slide p, .slide .stat, .slide .stat-lab, .slide .tag, .slide .row span, .slide .kicker, .slide .stamp, .slide .authors';
+    }
+    toggleEditMode() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        document.getElementById('editToggle').classList.toggle('active', this.isActive);
+        document.querySelectorAll(this.selector).forEach(el => el.setAttribute('contenteditable', this.isActive ? 'true' : 'false'));
+        if (!this.isActive) this.save();
+    }
+    save() {
+        const texts = [...document.querySelectorAll(this.selector)].map(el => el.innerHTML);
+        try { localStorage.setItem(this.key, JSON.stringify(texts)); } catch (e) {}
+    }
+    restore() {
+        try {
+            const texts = JSON.parse(localStorage.getItem(this.key) || 'null');
+            if (!texts) return;
+            const els = document.querySelectorAll(this.selector);
+            if (texts.length === els.length) els.forEach((el, i) => el.innerHTML = texts[i]);
+        } catch (e) {}
+    }
+    download() {
+        this.save();
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+        clone.querySelector('body').classList.remove('editing');
+        const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'presentacion-AA3.html';
+        a.click();
+    }
+}
+
+/* ===========================================
+   ARRANQUE
+   =========================================== */
+const editor = new InlineEditor();
+editor.restore();
+renderTreatGrid(); renderRunGrid(); renderFunnel(); renderBarChart();
+renderLineChart(); renderTukey(); renderPeriod(); renderEffects();
+const deck = new SlidePresentation();
+
+const hotzone = document.getElementById('editHotzone');
+const editToggle = document.getElementById('editToggle');
+let hideTimeout = null;
+editToggle.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+document.addEventListener('keydown', e => {
+    if ((e.key === 'e' || e.key === 'E') && e.target.getAttribute('contenteditable') !== 'true') editor.toggleEditMode();
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); editor.download(); }
+});
+</script>
+</body>
+</html>
