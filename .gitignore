@@ -1,0 +1,7 @@
+# Datos crudos: se descargan del portal de Austin (ver data/README.md)
+data/*.csv
+# Salidas que el script vuelve a generar
+output/
+.Rhistory
+.RData
+.Rproj.user/
