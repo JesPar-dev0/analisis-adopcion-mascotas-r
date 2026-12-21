@@ -2,7 +2,7 @@
 
 Análisis estadístico de los desenlaces del Austin Animal Center (Texas, EE. UU.) entre 2013 y 2025. Queríamos saber si la proporción de animales adoptados cambia según la especie y la edad del animal, y si la diferencia entre perros y gatos es la misma en todas las edades.
 
-Lo hicimos en equipo de 5 para el curso Experimentación Numérica (1EST14), PUCP, 2026-2. Este README resume el informe final del grupo (AA3) y su presentación. El informe no está en el repositorio porque trae los nombres y códigos del equipo.
+Proyecto universitario en equipo de 5 (PUCP, 2026). Este README resume el informe final del grupo y su presentación. El informe no está en el repositorio porque trae los nombres y códigos del equipo.
 
 - [Presentación](presentacion/index.html): 20 diapositivas en HTML. Descarga el archivo y ábrelo en el navegador; se avanza con las flechas del teclado.
 - [Matriz de diseño](resultados/matriz_diseno.csv): las 80 corridas con tratamiento, especie, edad, réplica, adoptados y proporción.

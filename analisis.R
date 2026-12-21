@@ -1,5 +1,5 @@
 # =====================================================================
-# Experimentación Numérica (1EST14) - PUCP 2026-2
+# Proyecto universitario en equipo - PUCP 2026
 # Código completo del estudio: adopción de perros y gatos según edad
 # Base: Austin Animal Center Outcomes (01/10/2013 al 05/05/2025)
 # =====================================================================
