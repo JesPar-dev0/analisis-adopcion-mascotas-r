@@ -55,7 +55,7 @@ Especie y edad son características del animal y nadie las asigna. Por eso esto 
 
 ## Mi parte
 
-En un equipo de 5 me encargué de la limpieza y el filtrado de la base en R (conversión de la edad, filtros de desenlace, un registro por animal) y de las tablas y gráficos del informe.
+Me encargué de la limpieza de datos en R, el análisis descriptivo y el ANOVA.
 
 ## Cómo correrlo
 
